@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handwriting OCR</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Handwriting OCR - Extract Text from Images</h1>
+        <form id="upload-form" enctype="multipart/form-data">
+            <input type="file" id="image-input" name="image" accept="image/*" required>
+            <img id="image-preview" style="display:none; max-width:100%; margin-top:10px;" />
+            <button type="submit">Upload & Extract</button>
+        </form>
+        <div id="output">
+            <h2>Extracted Text:</h2>
+            <p id="extracted-text"></p>
+            <a id="download-pdf" style="display:none;" href="#">Download PDF</a> |
+            <a id="download-jpg" style="display:none;" href="#">Download JPG</a>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('image-input').addEventListener('change', function(event) {
+            let file = event.target.files[0];
+            if (file) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    let imgPreview = document.getElementById('image-preview');
+                    imgPreview.src = e.target.result;
+                    imgPreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('upload-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            let formData = new FormData();
+            formData.append("image", document.getElementById('image-input').files[0]);
+
+            try {
+                let response = await fetch('/upload', { method: 'POST', body: formData });
+                let result = await response.json();
+
+                if (result.error) {
+                    alert("Error: " + result.error);
+                } else {
+                    document.getElementById('extracted-text').textContent = result.text;
+                    document.getElementById('download-pdf').href = result.pdf_url;
+                    document.getElementById('download-jpg').href = result.jpg_url;
+                    document.getElementById('download-pdf').style.display = 'inline';
+                    document.getElementById('download-jpg').style.display = 'inline';
+                }
+            } catch (error) {
+                alert("An error occurred. Please try again.");
+            }
+        });
+    </script>
+</body>
+</html>
